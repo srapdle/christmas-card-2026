@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>크리스마스 선물이 도착했어요 🎄</title>
+<meta property="og:title" content="크리스마스 선물이 도착했어요 🎄">
+<meta property="og:description" content="별을 눌러 열어 보세요">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#0a1233;font-family:'Gowun Batang',serif;color:#fff;word-break:keep-all}
+canvas{position:fixed;inset:0;display:block}
+.layer{position:fixed;left:0;right:0;text-align:center;padding:0 20px;transition:opacity 1.2s,transform 1.2s}
+#intro{top:calc(env(safe-area-inset-top) + 7vh);text-shadow:0 2px 12px #000}
+#intro b{display:block;font-size:40px;color:#ffd97a;margin-bottom:6px}
+#intro p{font-size:18px;line-height:1.6}
+#open{bottom:calc(env(safe-area-inset-bottom) + 8vh)}
+button{font-family:inherit;cursor:pointer;border:0;border-radius:40px;padding:14px 28px;font-size:17px;background:#ffd36a;color:#3a2400;font-weight:700;box-shadow:0 0 30px #ffd36a99}
+#open button{animation:pulse 1.6s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+#card{bottom:calc(env(safe-area-inset-bottom) + 4vh);opacity:0;transform:translateY(30px);pointer-events:none}
+#card>div{max-width:430px;margin:auto;padding:16px 16px;border-radius:22px;background:rgba(9,15,42,.66);border:1px solid #ffd97a88;backdrop-filter:blur(6px)}
+#card h1{font-size:22px;color:#ffd97a;margin-bottom:6px}
+#card p{font-size:16px;line-height:1.75}
+#card small{display:block;margin-top:8px;font-size:15px;color:#ffe9b8}
+.show #card{opacity:1;transform:none}
+.show #intro,.show #open{opacity:0;pointer-events:none}
+#verse{top:calc(env(safe-area-inset-top) + 52px);pointer-events:none;text-shadow:0 0 14px #000,0 2px 6px #000}
+#verse p{opacity:0;font-size:clamp(17px,5vw,23px);line-height:1.65;letter-spacing:.02em}
+.show #verse p{animation:rise 1.4s var(--d) forwards}
+#verse .ref{font-size:13px;color:#ffe9b8}
+#verse .mc{font-size:clamp(27px,8.4vw,42px);font-weight:700;margin-top:6px;background:linear-gradient(100deg,#ffcf5a 20%,#fff8da 50%,#ffcf5a 80%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 10px #ffb83c99)}
+.show #verse .mc{animation:rise 1.4s var(--d) forwards,shine 3s linear infinite}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.92);filter:blur(6px)}to{opacity:1;transform:none}}
+@keyframes shine{to{background-position:-200% 0}}
+.tw{position:fixed;pointer-events:none;color:#ffe8a0;text-shadow:0 0 8px #ffd25a;opacity:0;animation:tw var(--t) var(--w) infinite}
+@keyframes tw{50%{opacity:1;transform:translateY(-14px) rotate(180deg) scale(1.25)}}
+#card{transition-delay:6.2s!important}
+#snd{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;padding:8px 13px;font-size:14px;display:none}
+#maker{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,9,28,.72);padding:18px;overflow:auto}
+#maker form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:11px}
+#maker h2{color:#ffd97a;text-align:center;font-size:22px}
+#maker input,#maker select{font:inherit;font-size:17px;padding:12px;border-radius:12px;border:0;width:100%}
+#msg{font-size:14px;text-align:center;color:#ffe9b8;word-break:break-all}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="layer" id="intro"><b id="toName"></b><p id="introText"></p></div>
+<div class="layer" id="open"><button id="openBtn">⭐ 별을 눌러 열어 보세요</button></div>
+<div class="layer" id="verse">
+ <p class="v" style="--d:.6s">지극히 높은 곳에서는</p>
+ <p class="v" style="--d:1.6s">하나님께 영광이요</p>
+ <p class="v" style="--d:2.8s">땅에서는 하나님이 기뻐하신</p>
+ <p class="v" style="--d:3.8s">사람들 중에 평화로다</p>
+ <p class="ref" style="--d:4.8s">누가복음 2:14</p>
+ <p class="mc" style="--d:5.6s">✦ 메리 크리스마스 ✦</p>
+</div>
+<div class="layer" id="card"><div>
+ <h1 id="hello"></h1>
+ <p>행복한 성탄절, 가족들과 함께<br>축복의 시간 보내세요.<br>더 많이 행복해지시길 바랍니다.</p>
+ <small id="from"></small>
+</div></div>
+<button id="snd">🔊 음악</button>
+<div id="maker"><form id="f">
+ <h2>🎄 크리스마스 카드 보내기</h2>
+ <input id="n" placeholder="받는 분 이름" required>
+ <input id="s" placeholder="보내는 사람" required>
+ <select id="c"><option value="1">① 베들레헴의 밤</option><option value="3">② 크리스마스 트리</option></select>
+ <button>보낼 글 복사하기</button>
+ <button type="button" id="pv">미리 보기</button>
+ <div id="msg"></div>
+</form></div>
+
+<script type="module">
+import * as T from 'three';
+const q=new URLSearchParams(location.hash.slice(1));
+const name=(q.get('n')||'').trim().slice(0,20), sender=(q.get('s')||'김동하').trim().slice(0,20);
+const theme=['1','2','3'].includes(q.get('c'))?+q.get('c'):1;
+const $=id=>document.getElementById(id);
+$('toName').textContent=name?name+' 님':'';
+$('introText').innerHTML='';
+$('introText').append(sender+' 님이 보낸',document.createElement('br'),'크리스마스 선물이 도착했어요');
+$('hello').textContent=name+' 님,';
+$('from').textContent=sender+' 드림';
+
+/* 보내기 화면: 이름이 없는 주소로 열면 나온다 */
+if(!name){
+  $('maker').style.display='flex';
+  $('s').value=localStorage.getItem('sender')||'';$('s').oninput=()=>localStorage.setItem('sender',$('s').value.trim());
+  const link=()=>location.href.split('#')[0]+'#'+new URLSearchParams({n:$('n').value.trim(),s:$('s').value.trim(),c:$('c').value});
+  $('f').onsubmit=async e=>{e.preventDefault();
+    const text=`${$('n').value.trim()} 님, 크리스마스 선물이 도착했어요 🎄\n별을 눌러 보세요 👇\n${link()}`;
+    try{await navigator.clipboard.writeText(text);$('msg').textContent='복사했습니다. 카톡에 붙여 넣으세요.'}
+    catch{$('msg').textContent=text}};
+  $('pv').onclick=()=>{if($('f').reportValidity()){location.href=link();location.reload()}};
+}
+
+/* ---------- 3D 장면 ---------- */
+const R=new T.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.toneMapping=T.ACESFilmicToneMapping;document.body.prepend(R.domElement);
+const S=new T.Scene();
+const cam=new T.PerspectiveCamera(50,innerWidth/innerHeight,.1,400);
+const sky=(a,b,c)=>{const v=document.createElement('canvas');v.width=2;v.height=512;const g=v.getContext('2d'),l=g.createLinearGradient(0,0,0,512);l.addColorStop(0,a);l.addColorStop(.55,b);l.addColorStop(1,c);g.fillStyle=l;g.fillRect(0,0,2,512);const t=new T.CanvasTexture(v);t.colorSpace=T.SRGBColorSpace;return t};
+S.background=[sky('#050a24','#1c2766','#7a4f7d'),sky('#03101f','#0f3a55','#3d6f86'),sky('#080a26','#22185a','#4a3a7c')][theme-1];
+S.add(new T.HemisphereLight(0x9bb4ff,0x1a1830,1.1));
+const moonL=new T.DirectionalLight(0xbcd0ff,1.2);moonL.position.set(-6,10,6);S.add(moonL);
+
+const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.85,...o});
+const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
+const add=(g,m,x=0,y=0,z=0,p=S)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+const box=(w,h,d)=>new T.BoxGeometry(w,h,d), ball=(r,n=20)=>new T.SphereGeometry(r,n,n), cone=(r,h,n=24)=>new T.ConeGeometry(r,h,n), cyl=(a,b,h,n=14)=>new T.CylinderGeometry(a,b,h,n);
+const dotTex=(()=>{const v=document.createElement('canvas');v.width=v.height=64;const g=v.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.3,'#ffffffaa');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(v)})();
+const halo=(c,s,x,y,z,op=.8,p=S)=>{const h=new T.Sprite(new T.SpriteMaterial({map:dotTex,color:c,opacity:op,blending:T.AdditiveBlending,depthWrite:false}));h.scale.set(s,s,1);h.position.set(x,y,z);p.add(h);return h};
+const points=(n,size,color,f,op=1)=>{const a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set(f(),i*3);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({size,color,map:dotTex,transparent:true,opacity:op,depthWrite:false}));S.add(p);return p};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+points(500,.9,0xffffff,()=>[rnd(-90,90),rnd(8,70),rnd(-90,-50)]);
+const star3d=(r)=>{const s=new T.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,k=i%2?r*.45:r;s[i?'lineTo':'moveTo'](Math.cos(a)*k,Math.sin(a)*k)}const g=new T.ExtrudeGeometry(s,{depth:r*.25,bevelSize:r*.08,bevelThickness:r*.08});g.center();return g};
+const blink=[];
+const pine=(x,z,h,c=0x14402f,snow=true)=>{const g=new T.Group();g.position.set(x,0,z);S.add(g);add(cyl(h*.04,h*.06,h*.2),mat(0x3b2618),0,h*.1,0,g);for(let i=0;i<4;i++){const r=h*(.32-i*.055),y=h*(.28+i*.18);add(cone(r,h*.3),mat(c),0,y,0,g);if(snow)add(cone(r*.55,h*.14),mat(0xdfeaff),0,y+h*.085,0,g)}return g};
+const ground=add(new T.CircleGeometry(120,64),mat(theme===1?0x57486b:0xc3d2f2),0,0,0);ground.rotation.x=-Math.PI/2;
+let bigStar,snowP=null;
+
+if(theme===1){ /* 베들레헴의 밤 */
+  for(const [x,z,r,h] of [[-22,-28,16,5],[18,-34,22,7],[0,-48,30,9],[-40,-40,20,8]]){const m=add(ball(r,32),mat(0x2b2553),x,-r+h,z)}
+  const house=(x,z,w,h)=>{add(box(w,h,w),mat(0x8d6f66),x,h/2,z);add(box(w*1.08,.18,w*1.08),mat(0x6e524f),x,h,z);if(Math.random()<.5)add(ball(w*.32),mat(0x9b7d6c),x,h,z);for(const dx of [-.25,.25])add(box(w*.16,w*.24,.05),glow(0xffc25c),x+dx*w,h*.55,z+w/2+.02)};
+  [[-7,-8,2,2],[-9.5,-10,2.4,3],[-5.5,-12,1.8,1.6],[7,-9,2.2,2.6],[9.5,-12,2,1.8],[5.5,-14,1.6,2.4],[-12,-14,2,2]].forEach(a=>house(...a));
+  const wood=mat(0x6b4526);
+  for(const x of [-1.9,1.9])for(const z of [-1,1])add(cyl(.1,.12,2.4),wood,x,1.2,z);
+  for(const s of [-1,1]){const r=add(box(2.5,.16,2.6),mat(0x8a5a2c),s*1.12,2.85,0);r.rotation.z=-s*.42}
+  add(box(3.9,2.2,.15),mat(0x553620),0,1.1,-1.1);
+  add(box(1.2,.45,.7),wood,0,.5,.1);
+  for(let i=0;i<70;i++){const s=add(cyl(.012,.012,rnd(.25,.5),4),mat(0xe0b64e),rnd(-.55,.55),.75,rnd(-.2,.4));s.rotation.set(rnd(-1.5,1.5),0,rnd(-1.5,1.5))}
+  const baby=add(ball(.22),glow(0xfff3cf),0,.92,.12);baby.scale.set(1.7,.8,.9);
+  halo(0xffd277,3.4,0,1.1,.3,.75);const L=new T.PointLight(0xffc060,14,9);L.position.set(0,1.6,.6);S.add(L);
+  const sheep=(x,z,a)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=a;S.add(g);const w=mat(0xf0e9dc),d=mat(0x40332c);for(const [px,py,pz,r] of [[0,.45,0,.3],[.22,.48,0,.25],[-.22,.46,0,.24]])add(ball(r),w,px,py,pz,g);add(ball(.16),d,.45,.68,0,g);for(const lx of [-.2,.2])for(const lz of [-.14,.14])add(cyl(.04,.04,.3),d,lx,.15,lz,g)};
+  sheep(-2.6,1.4,.3);sheep(-3.4,.4,-.4);sheep(2.8,1.2,2.8);
+  bigStar=add(star3d(.75),glow(0xfff0b0),0,5.5,-2);
+  halo(0xffe8a0,4.5,0,5.5,-2.1,.85);
+  const beam=add(new T.CylinderGeometry(.1,1.5,3.6,32,1,true),new T.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:.1,blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false}),0,3.6,-1.2);beam.rotation.x=-.2;
+  for(const [x,z] of [[-5,-1],[5.2,-2],[-6,3]]){add(cyl(.08,.14,3),mat(0x5a4030),x,1.5,z);for(let i=0;i<7;i++){const l=add(cone(.18,1.5,4),mat(0x1f5a3a),x,3,z);l.rotation.set(0,i*.9,1.9);l.position.x+=Math.cos(i*.9)*-.6;l.position.z+=Math.sin(i*.9)*.6}}
+  snowP=points(180,.07,0xffe9b0,()=>[rnd(-9,9),rnd(0,9),rnd(-8,6)],.8);
+}
+if(theme===2){ /* 눈 내리는 교회 */
+  const wall=mat(0xa9514a),roof=mat(0xe6eeff);
+  add(box(3.2,2.4,3.6),wall,.7,1.2,-1);
+  for(const s of [-1,1]){const r=add(box(2.2,.18,3.9),roof,.7+s*.83,3.05,-1);r.rotation.z=-s*.72}
+  const gable=new T.Shape();gable.moveTo(-1.6,0);gable.lineTo(1.6,0);gable.lineTo(0,1.4);
+  add(new T.ShapeGeometry(gable),wall,.7,2.4,.81);
+  add(box(1.3,4.2,1.3),wall,-1.6,2.1,.2);
+  const sp=add(cone(1.05,1.9,4),roof,-1.6,5.15,.2);sp.rotation.y=Math.PI/4;
+  add(box(.1,.75,.1),glow(0xffe08a),-1.6,6.4,.2);add(box(.45,.1,.1),glow(0xffe08a),-1.6,6.5,.2);halo(0xffd27a,2,-1.6,6.5,.2,.7);
+  const win=(x,y,z,w,h)=>{add(box(w,h,.06),glow(0xffc45e),x,y,z);add(cyl(w/2,w/2,.06,20),glow(0xffc45e),x,y+h/2,z).rotation.x=Math.PI/2;halo(0xffb347,w*3,x,y,z+.1,.45)};
+  win(-1.6,3.1,.87,.45,.55);win(-1.6,1.5,.87,.4,.55);win(.1,1.3,.82,.4,.8);win(1.9,1.3,.82,.4,.8);win(1,.55,.83,.6,1);
+  add(cyl(.34,.34,.05,28),glow(0xffd98a),.7,2.85,.83).rotation.x=Math.PI/2;
+  [[-5,0,3.2],[-7,-4,4.5],[-4,-6,3.6],[5,-1,3.4],[7,-5,5],[3.8,-6,4],[-9,-9,5],[9.5,-10,5.5],[0,-10,4.5],[-3,-12,5],[4,-13,6],[-12,-6,4],[12,-5,4]].forEach(([x,z,h])=>pine(x,z,h));
+  for(const x of [-3,3.4]){add(cyl(.05,.07,1.7),mat(0x22222c),x,.85,2.4);add(ball(.16),glow(0xffd27a),x,1.8,2.4);halo(0xffc060,1.7,x,1.8,2.4,.8)}
+  for(const [x,y,r] of [[2.9,.35,.38],[2.9,.9,.27],[2.9,1.3,.19]])add(ball(r),mat(0xffffff),x,y,1.7);
+  add(cone(.05,.25,8),mat(0xff8a30),2.9,1.3,1.95).rotation.x=Math.PI/2;
+  add(ball(1.1,32),glow(0xf4f1dd),-10,11.5,-30);halo(0xcfe0ff,7,-10,11.5,-30,.55);
+  bigStar=add(star3d(.4),glow(0xfff0b0),3.2,6.3,-2);halo(0xffe8a0,2.6,3.2,6.3,-2,.8);
+  const L=new T.PointLight(0xffb45a,18,9);L.position.set(.5,1.5,2.2);S.add(L);
+}
+if(theme===3){ /* 크리스마스 트리 */
+  add(cyl(.3,.4,1),mat(0x4a2d1a),0,.5,0);
+  const cols=[0xff3b4e,0xffc93c,0x3fa9ff,0xb45cff,0x39d98a];
+  for(let i=0;i<6;i++){const r=2.35-i*.32,y=1.25+i*.72;add(cone(r,1.35,40),mat([0x115238,0x145c3f,0x176646][i%3]),0,y,0);
+    for(let k=0;k<Math.round(r*4);k++){const a=k/(r*4)*6.28+i,rr=r*.86,x=Math.cos(a)*rr,z=Math.sin(a)*rr;add(ball(.13),mat(cols[(k+i)%5],{metalness:.55,roughness:.2,emissive:cols[(k+i)%5],emissiveIntensity:.3}),x,y-.5,z)}}
+  for(let i=0;i<130;i++){const t=i/130,a=t*40,r=2.3*(1-t)+.18,y=.8+t*4.7;const c=cols[i%5];const h=halo(c,.28,Math.cos(a)*r,y,Math.sin(a)*r,1);blink.push(h)}
+  bigStar=add(star3d(.5),glow(0xffe27a),0,5.75,0);halo(0xffdd80,3,0,5.75,.1,.85);
+  for(const [x,z,s,c,rb] of [[-2.2,1.7,.9,0xc62f3d,0xffd36a],[-1.1,2.4,.55,0xf0ead8,0xc62f3d],[1.9,2,.75,0x2457b8,0xffffff],[2.8,.7,.6,0x1f8a58,0xffd36a],[.5,2.7,.45,0xffd36a,0xc62f3d]]){add(box(s,s,s),mat(c),x,s/2,z);add(box(s*1.02,s*1.02,s*.16),mat(rb),x,s/2,z);add(box(s*.16,s*1.02,s*1.02),mat(rb),x,s/2,z);for(const d of [-1,1])add(new T.TorusGeometry(s*.13,s*.045,8,20),mat(rb),x+d*s*.13,s*1.08,z)}
+  [[-6,-6,4],[6,-7,4.5],[-9,-10,6],[9,-11,6],[-3.5,-11,4],[3.5,-12,5]].forEach(([x,z,h])=>pine(x,z,h));
+  const L=new T.PointLight(0xffd28a,22,10);L.position.set(0,2.5,3.5);S.add(L);
+}
+const snow=points(700,.11,0xffffff,()=>[rnd(-14,14),rnd(0,14),rnd(-12,10)],theme===1?.25:.9);
+const sp=snow.geometry.attributes.position;
+
+/* ---------- 음악: 저작권이 끝난 캐럴을 직접 연주 ---------- */
+const N={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const hz=n=>440*2**((12*(+n[1]+1)+N[n[0]]-69)/12);
+const SONGS=[
+ [.62,'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:3 R:2','C3 C3 G2 C3 F2 C3 F2 C3 G2 C3 C3 C3'],
+ [.55,'C5:1 B4:.75 A4:.25 G4:1.5 F4:.5 E4:1 D4:1 C4:1.5 G4:.5 A4:1.5 A4:.5 B4:1.5 B4:.5 C5:2 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 E4:.5 E4:.5 E4:.5 E4:.5 E4:.25 F4:.25 G4:1.5 F4:.25 E4:.25 D4:.5 D4:.5 D4:.5 D4:.25 E4:.25 F4:1.5 E4:.25 D4:.25 C4:.5 C5:1 A4:.5 G4:.75 F4:.25 E4:.5 F4:.5 E4:1 D4:1 C4:2 R:2'],
+ [.36,'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4 R:3']
+];
+let ac,master,muted=false;
+function tone(f,t,d,v,type='sine'){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+.05)}
+function play(){
+  const [beat,str,bass]=SONGS[theme-1];let t=ac.currentTime+.1;const start=t;let total=0;
+  for(const p of str.split(' ')){const [n,l]=p.split(':'),len=+l*beat;if(n!=='R'){const f=hz(n);tone(f,t,len+1.1,.2);tone(f*2,t,len*.8+.4,.055);tone(f*3.01,t,.35,.025);tone(f/2,t,len+.5,.05,'triangle')}t+=len;total+=len}
+  const bs=bass?bass.split(' '):null;
+  if(bs){const d=total/bs.length;bs.forEach((n,i)=>tone(hz(n),start+i*d,d*1.1,.09,'triangle'))}
+  setTimeout(play,total*1000);
+}
+function startMusic(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.8;master.connect(ac.destination);
+  const dl=ac.createDelay(),fb=ac.createGain();dl.delayTime.value=.23;fb.gain.value=.28;master.connect(dl);dl.connect(fb).connect(dl);fb.connect(ac.destination);
+  ac.resume();play();
+}
+let openedAt=0;
+$('openBtn').onclick=()=>{openedAt=performance.now();document.body.classList.add('show');$('snd').style.display='block';startMusic();
+  for(let i=0;i<34;i++){const x=document.createElement('span');x.className='tw';x.textContent=i%3?'✦':'★';
+    x.style.cssText=`left:${Math.random()*96}%;top:${Math.random()*36}%;font-size:${7+Math.random()*13}px;--t:${2+Math.random()*3}s;--w:${Math.random()*5}s`;document.body.append(x)}};
+$('snd').onclick=()=>{muted=!muted;muted?ac.suspend():ac.resume();$('snd').textContent=muted?'🔇 음악':'🔊 음악'};
+
+const clock=new T.Clock();
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+R.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  const k=openedAt?Math.min(1,(performance.now()-openedAt)/3500):0,e=k*k*(3-2*k);
+  const tall=Math.max(0,1-cam.aspect);           // 세로 화면일수록 뒤로
+  const dist=13+tall*9+e*(tall*14-1.2), a=Math.sin(t*.16)*.22;
+  cam.position.set(Math.sin(a)*dist,3.6+e*.8,Math.cos(a)*dist);
+  cam.lookAt(0,3.1+e*.6,0);           // 위는 찬송, 아래는 인사, 장면은 가운데
+  bigStar.rotation.y=Math.sin(t*.8)*.5;bigStar.scale.setScalar(1+Math.sin(t*3)*.05+e*.2);
+  blink.forEach((b,i)=>b.material.opacity=openedAt?.55+.45*Math.sin(t*3+i):.2);
+  for(let i=0;i<sp.count;i++){let y=sp.getY(i)-dt*(.5+(i%5)*.12);if(y<0)y=14;sp.setY(i,y);sp.setX(i,sp.getX(i)+Math.sin(t+i)*dt*.12)}
+  sp.needsUpdate=true;
+  if(snowP)snowP.material.opacity=.5+.3*Math.sin(t*2);
+  R.render(S,cam);
+});
+</script>
+</body>
+</html>

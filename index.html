@@ -69,6 +69,7 @@ button{font-family:inherit;cursor:pointer;border:0;border-radius:40px;padding:14
  <input id="n" placeholder="받는 분 이름" required>
  <input id="s" placeholder="보내는 사람" required>
  <select id="c"><option value="1">① 베들레헴의 밤</option><option value="3">② 크리스마스 트리</option></select>
+ <label style="text-align:center"><input type="checkbox" id="pal" style="width:auto"> 친한 사이 (반말)</label>
  <button>보낼 글 복사하기</button>
  <button type="button" id="pv">미리 보기</button>
  <div id="msg"></div>
@@ -80,19 +81,23 @@ const q=new URLSearchParams(location.hash.slice(1));
 const name=(q.get('n')||'').trim().slice(0,20), sender=(q.get('s')||'김동하').trim().slice(0,20);
 const theme=['1','2','3'].includes(q.get('c'))?+q.get('c'):1;
 const $=id=>document.getElementById(id);
-$('toName').textContent=name?name+' 님':'';
+const pal=q.get('f')==='1', jong=(name.charCodeAt(name.length-1)-0xAC00)%28>0 && /[가-힣]$/.test(name);
+const call=pal?name+(/[가-힣]$/.test(name)?(jong?'아':'야'):''):name+' 님';
+$('toName').textContent=name?call:'';
 $('introText').innerHTML='';
-$('introText').append(sender+' 님이 보낸',document.createElement('br'),'크리스마스 선물이 도착했어요');
-$('hello').textContent=name+' 님,';
-$('from').textContent=sender+' 드림';
+pal?$('introText').append(sender+'의 크리스마스 선물이',document.createElement('br'),'도착했어!'):$('introText').append(sender+' 님이 보낸',document.createElement('br'),'크리스마스 선물이 도착했어요');
+$('hello').textContent=call+(pal?'!':',');
+$('from').textContent=pal?'- '+sender:sender+' 드림';
+if(pal){document.querySelector('#card p').innerHTML='행복한 성탄절이야!<br>가족들이랑 축복의 시간 보내고<br>더 많이 행복해져라 🎄';$('openBtn').textContent='⭐ 별 눌러 봐!'}
 
 /* 보내기 화면: 이름이 없는 주소로 열면 나온다 */
 if(!name){
   $('maker').style.display='flex';
   $('s').value=localStorage.getItem('sender')||'';$('s').oninput=()=>localStorage.setItem('sender',$('s').value.trim());
-  const link=()=>location.href.split('#')[0]+'#'+new URLSearchParams({n:$('n').value.trim(),s:$('s').value.trim(),c:$('c').value});
+  const link=()=>location.href.split('#')[0]+'#'+new URLSearchParams({n:$('n').value.trim(),s:$('s').value.trim(),c:$('c').value,f:$('pal').checked?1:0});
   $('f').onsubmit=async e=>{e.preventDefault();
-    const text=`${$('n').value.trim()} 님, 크리스마스 선물이 도착했어요 🎄\n별을 눌러 보세요 👇\n${link()}`;
+    const n=$('n').value.trim();
+    const text=$('pal').checked?`메리 크리스마스!! 🎄\n선물 하나 보낸다 ㅎㅎ\n소리 켜고 별 눌러 봐 👇\n${link()}`:`${n} 님, 크리스마스 선물이 도착했어요 🎄\n별을 눌러 보세요 👇\n${link()}`;
     try{await navigator.clipboard.writeText(text);$('msg').textContent='복사했습니다. 카톡에 붙여 넣으세요.'}
     catch{$('msg').textContent=text}};
   $('pv').onclick=()=>{if($('f').reportValidity()){location.href=link();location.reload()}};
@@ -178,28 +183,36 @@ if(theme===3){ /* 크리스마스 트리 */
 const snow=points(700,.11,0xffffff,()=>[rnd(-14,14),rnd(0,14),rnd(-12,10)],theme===1?.25:.9);
 const sp=snow.geometry.attributes.position;
 
-/* ---------- 음악: 저작권이 끝난 캐럴을 직접 연주 ---------- */
+/* ---------- 음악: 저작권이 끝난 캐럴을 직접 연주 (징글벨 + Deck the Halls) ---------- */
 const N={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const hz=n=>440*2**((12*(+n[1]+1)+N[n[0]]-69)/12);
-const SONGS=[
- [.62,'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:3 R:2','C3 C3 G2 C3 F2 C3 F2 C3 G2 C3 C3 C3'],
- [.55,'C5:1 B4:.75 A4:.25 G4:1.5 F4:.5 E4:1 D4:1 C4:1.5 G4:.5 A4:1.5 A4:.5 B4:1.5 B4:.5 C5:2 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 E4:.5 E4:.5 E4:.5 E4:.5 E4:.25 F4:.25 G4:1.5 F4:.25 E4:.25 D4:.5 D4:.5 D4:.5 D4:.25 E4:.25 F4:1.5 E4:.25 D4:.25 C4:.5 C5:1 A4:.5 G4:.75 F4:.25 E4:.5 F4:.5 E4:1 D4:1 C4:2 R:2'],
- [.36,'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4 R:3']
-];
-let ac,master,muted=false;
-function tone(f,t,d,v,type='sine'){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+.05)}
-function play(){
-  const [beat,str,bass]=SONGS[theme-1];let t=ac.currentTime+.1;const start=t;let total=0;
-  for(const p of str.split(' ')){const [n,l]=p.split(':'),len=+l*beat;if(n!=='R'){const f=hz(n);tone(f,t,len+1.1,.2);tone(f*2,t,len*.8+.4,.055);tone(f*3.01,t,.35,.025);tone(f/2,t,len+.5,.05,'triangle')}t+=len;total+=len}
-  const bs=bass?bass.split(' '):null;
-  if(bs){const d=total/bs.length;bs.forEach((n,i)=>tone(hz(n),start+i*d,d*1.1,.09,'triangle'))}
-  setTimeout(play,total*1000);
+const JA='E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 ';
+const JINGLE=JA+'E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 '+JA+'G5:1 G5:1 F5:1 D5:1 C5:4';
+const DA='G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2 ';
+const PARTS=[[JINGLE,'C C C C F C D G C C C C F C G C'],[DA+DA,'C C G C C C G C']];
+const CH={C:['C','E4','G4','C5','C3','G2'],F:['F','F4','A4','C5','F2','C3'],G:['G','D4','G4','B4','G2','D3'],D:['D','D4','A4','D5','D3','A2']};
+const BEAT=.37;
+let ac,out,noise,muted=false;
+function tone(f,t,d,v,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05)}
+function hiss(t,d,v,freq,type='highpass'){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f).connect(g).connect(out);s.start(t,Math.random()*.5);s.stop(t+d)}
+function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.14);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(out);o.start(t);o.stop(t+.22)}
+function part([mel,chords],t0){
+  let t=t0;
+  for(const p of mel.trim().split(' ')){const [n,l]=p.split(':'),len=+l*BEAT,f=hz(n);
+    tone(f,t,len*.9+.12,.17,'triangle');tone(f*2,t,len*.6+.15,.06,'sine');tone(f*4.02,t,.18,.022,'sine');tone(f*1.004,t,len*.7,.035,'square');t+=len}
+  chords.split(' ').forEach((c,i)=>{const [,x,y,z,r,q]=CH[c],b=t0+i*4*BEAT;
+    for(let k=0;k<4;k++){const u=b+k*BEAT;
+      tone(hz(k%2?q:r),u,BEAT*.8,.2,'triangle');
+      k%2?(hiss(u,.12,.2,1500,'bandpass'),hiss(u+.012,.1,.13,2200,'bandpass')):kick(u);
+      for(const n of [x,y,z])tone(hz(n),u+BEAT/2,.16,.035,'sawtooth');
+      for(const h of [0,.5]){const v=u+h*BEAT;hiss(v,.09,h?.05:.09,6500);tone(4186,v,.07,.008,'sine');tone(5274,v+.008,.06,.006,'sine')}}});
+  return t-t0;
 }
-function startMusic(){
-  ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.8;master.connect(ac.destination);
-  const dl=ac.createDelay(),fb=ac.createGain();dl.delayTime.value=.23;fb.gain.value=.28;master.connect(dl);dl.connect(fb).connect(dl);fb.connect(ac.destination);
-  ac.resume();play();
-}
+function setup(ctx){ac=ctx;const comp=ac.createDynamicsCompressor();comp.connect(ac.destination);out=ac.createGain();out.gain.value=.75;out.connect(comp);
+  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+let nextAt,idx=0;
+function play(){ if(nextAt-ac.currentTime<1.5){nextAt+=part(PARTS[idx++%PARTS.length],nextAt)} setTimeout(play,300) }
+function startMusic(){setup(new (window.AudioContext||window.webkitAudioContext)());ac.resume();nextAt=ac.currentTime+.1;play()}
 let openedAt=0;
 $('openBtn').onclick=()=>{openedAt=performance.now();document.body.classList.add('show');$('snd').style.display='block';startMusic();
   for(let i=0;i<34;i++){const x=document.createElement('span');x.className='tw';x.textContent=i%3?'✦':'★';

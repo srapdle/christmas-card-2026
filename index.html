@@ -183,36 +183,39 @@ if(theme===3){ /* 크리스마스 트리 */
 const snow=points(700,.11,0xffffff,()=>[rnd(-14,14),rnd(0,14),rnd(-12,10)],theme===1?.25:.9);
 const sp=snow.geometry.attributes.position;
 
-/* ---------- 음악: 저작권이 끝난 캐럴을 직접 연주 (징글벨 + Deck the Halls) ---------- */
+/* ---------- 음악: 「고요한 밤」(저작권 만료) 오르골 + 하프 + 현악, 긴 잔향 ---------- */
 const N={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
-const hz=n=>440*2**((12*(+n[1]+1)+N[n[0]]-69)/12);
-const JA='E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 ';
-const JINGLE=JA+'E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 '+JA+'G5:1 G5:1 F5:1 D5:1 C5:4';
-const DA='G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2 ';
-const PARTS=[[JINGLE,'C C C C F C D G C C C C F C G C'],[DA+DA,'C C G C C C G C']];
-const CH={C:['C','E4','G4','C5','C3','G2'],F:['F','F4','A4','C5','F2','C3'],G:['G','D4','G4','B4','G2','D3'],D:['D','D4','A4','D5','D3','A2']};
-const BEAT=.37;
-let ac,out,noise,muted=false;
-function tone(f,t,d,v,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05)}
-function hiss(t,d,v,freq,type='highpass'){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f).connect(g).connect(out);s.start(t,Math.random()*.5);s.stop(t+d)}
-function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.14);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(out);o.start(t);o.stop(t+.22)}
-function part([mel,chords],t0){
+const midi=n=>12*(+n.slice(-1)+1)+N[n[0]], hz=m=>440*2**((m-69)/12);
+const MEL='G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:6';
+const BARS='C C C C G G C C F F C C F F C C G G C C C G C C'.split(' ');
+const CHORD={C:[48,55,60,64],F:[41,48,57,60],G:[43,50,59,62]};
+const BEAT=.72;
+let ac,out,wet,muted=false;
+function env(t,v,att,dur,dest,send){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+att+dur);g.connect(out);if(send){const w=ac.createGain();w.gain.value=send;g.connect(w).connect(wet)}return g}
+function osc(type,f,t,end,dest,detune=0){const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=detune;o.connect(dest);o.start(t);o.stop(end)}
+function bell(m,t,v){const f=hz(m); // 오르골: 바탕음 + 짧게 사라지는 배음
+  for(const [r,a,d] of [[1,1,2.6],[2,.22,1.2],[3,.09,.6],[5.4,.05,.18]]) osc('sine',f*r,t,t+d+.1,env(t,v*a,.004,d,out,.8),r===1?0:3)}
+function harp(m,t,v){const g=env(t,v,.008,1.5,out,.6);osc('triangle',hz(m),t,t+1.6,g)}
+function strings(notes,t,len,v){const g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+len*.45);g.gain.setValueAtTime(v,t+len*.75);g.gain.linearRampToValueAtTime(0,t+len+.8);
+  lp.connect(g);g.connect(out);g.connect(wet);for(const m of notes)for(const d of [-8,8])osc('sawtooth',hz(m),t,t+len+.9,lp,d)}
+function verse(t0){
   let t=t0;
-  for(const p of mel.trim().split(' ')){const [n,l]=p.split(':'),len=+l*BEAT,f=hz(n);
-    tone(f,t,len*.9+.12,.17,'triangle');tone(f*2,t,len*.6+.15,.06,'sine');tone(f*4.02,t,.18,.022,'sine');tone(f*1.004,t,len*.7,.035,'square');t+=len}
-  chords.split(' ').forEach((c,i)=>{const [,x,y,z,r,q]=CH[c],b=t0+i*4*BEAT;
-    for(let k=0;k<4;k++){const u=b+k*BEAT;
-      tone(hz(k%2?q:r),u,BEAT*.8,.2,'triangle');
-      k%2?(hiss(u,.12,.2,1500,'bandpass'),hiss(u+.012,.1,.13,2200,'bandpass')):kick(u);
-      for(const n of [x,y,z])tone(hz(n),u+BEAT/2,.16,.035,'sawtooth');
-      for(const h of [0,.5]){const v=u+h*BEAT;hiss(v,.09,h?.05:.09,6500);tone(4186,v,.07,.008,'sine');tone(5274,v+.008,.06,.006,'sine')}}});
-  return t-t0;
+  for(const p of MEL.split(' ')){const [n,l]=p.split(':');bell(midi(n)+12,t,.16);bell(midi(n),t+.012,.05);t+=+l*BEAT}
+  BARS.forEach((c,i)=>{const [r,f,x,y]=CHORD[c],b=t0+i*3*BEAT;
+    [r,f,x,y,x,f].forEach((m,k)=>harp(m,b+k*BEAT/2,k?.055:.085));
+    osc('sine',hz(r-12),b,b+3*BEAT,env(b,.09,.05,3*BEAT-.1,out,0));
+    strings([x,y,f+12],b,3*BEAT,.011)});
+  return 25*3*BEAT;
 }
-function setup(ctx){ac=ctx;const comp=ac.createDynamicsCompressor();comp.connect(ac.destination);out=ac.createGain();out.gain.value=.75;out.connect(comp);
-  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-let nextAt,idx=0;
-function play(){ if(nextAt-ac.currentTime<1.5){nextAt+=part(PARTS[idx++%PARTS.length],nextAt)} setTimeout(play,300) }
-function startMusic(){setup(new (window.AudioContext||window.webkitAudioContext)());ac.resume();nextAt=ac.currentTime+.1;play()}
+function setup(ctx){ac=ctx;const comp=ac.createDynamicsCompressor();comp.connect(ac.destination);out=ac.createGain();out.gain.value=.9;out.connect(comp);
+  const len=ac.sampleRate*3,ir=ac.createBuffer(2,len,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}
+  const rv=ac.createConvolver();rv.buffer=ir;wet=ac.createGain();wet.gain.value=.32;wet.connect(rv).connect(comp)}
+let nextAt;
+function play(){if(nextAt-ac.currentTime<2){nextAt+=verse(nextAt)}setTimeout(play,500)}
+function startMusic(){setup(new (window.AudioContext||window.webkitAudioContext)());ac.resume();
+  [72,76,79,84,88].forEach((m,i)=>bell(m,ac.currentTime+.05+i*.11,.09)); // 열릴 때 반짝이는 소리
+  nextAt=ac.currentTime+1;play()}
 let openedAt=0;
 $('openBtn').onclick=()=>{openedAt=performance.now();document.body.classList.add('show');$('snd').style.display='block';startMusic();
   for(let i=0;i<34;i++){const x=document.createElement('span');x.className='tw';x.textContent=i%3?'✦':'★';
